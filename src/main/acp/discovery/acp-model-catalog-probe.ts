@@ -204,9 +204,7 @@ export function createAcpModelCatalogProbe(
                       operation,
                       options?.selectedModels,
                       model,
-                      listing.listsEffortPerModel || spec.dialect.effortChangesModel
-                        ? ready
-                        : undefined,
+                      spec.dialect.effortChangesModel ? ready : undefined,
                       (result) =>
                         publish?.(
                           {

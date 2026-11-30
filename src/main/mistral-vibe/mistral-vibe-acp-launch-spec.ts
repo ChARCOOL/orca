@@ -14,7 +14,7 @@ const MISTRAL_VIBE_ACP_DIALECT: AcpDialect = {
   toolSubagents: mistralVibeToolSubagents,
   compactionReply(text) {
     const detail = text.trim()
-    return detail === 'No conversation history compact yet.'
+    return detail === 'No conversation history to compact yet.'
       ? { outcome: 'skipped', detail }
       : undefined
   },
@@ -72,7 +72,6 @@ export const MISTRAL_VIBE_LAUNCH_SPEC: AcpLaunchSpec = {
     listingNamesConfiguredModel: false,
     inPrivateFolder: true,
     listsOnDemand: true,
-    listsEffortPerModel: true,
     deleteSessionExtension: '_session/delete',
     listsCommandsInChatFolder: true
   },

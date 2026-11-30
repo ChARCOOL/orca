@@ -110,7 +110,7 @@ export async function readSessionModels(
         )
       }
       progress()
-    } else if (listing.listsEffortPerModel || spec.dialect.effortChangesModel) {
+    } else if (spec.dialect.effortChangesModel) {
       progress()
       const indices = new Map(models.map((model, index) => [model.id, index]))
       const remaining = new Set(selectedModels ?? models.map((model) => model.id))
