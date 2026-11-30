@@ -120,6 +120,11 @@ export const AGENT_SESSION_SETUP_COMMANDS = [
     slashCommand: '/login',
     installCommand: 'npm install -g @tencent-ai/codebuddy-code'
   },
+  {
+    agent: 'mistral-vibe',
+    loginCommand: ['vibe', '--setup'],
+    installCommand: 'curl -LsSf https://mistral.ai/vibe/install.sh | bash'
+  },
   // An `agy` login signs in only chats on agy (`system`); chats on Orca's server keep their own.
   {
     agent: 'antigravity',

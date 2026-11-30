@@ -44,6 +44,7 @@ export class AcpStructuredOptions {
       | 'skillDescription'
       | 'fastConfigId'
       | 'thinkingConfigId'
+      | 'effortConfigId'
       | 'interactionModes'
     > = {}
   ) {}
@@ -339,7 +340,7 @@ export class AcpStructuredOptions {
   }
 
   private effortOption(): SelectOption | null {
-    return acpEffortOption(this.configOptions)
+    return this.idSelect(this.dialect.effortConfigId) ?? acpEffortOption(this.configOptions)
   }
 
   private idSelect(id: string | undefined): SelectOption | null {

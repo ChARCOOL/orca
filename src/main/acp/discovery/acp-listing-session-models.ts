@@ -30,7 +30,7 @@ export type AcpModelCatalogSessionConnection = Omit<
 > & {
   start(options: AcpSessionStartOptions): Promise<AcpSessionStarted>
   setConfigOption(configId: string, value: string): Promise<SetSessionConfigOptionResponse>
-  deleteSession(sessionId: string): Promise<unknown>
+  deleteSession(sessionId: string, method?: string): Promise<unknown>
 }
 
 // OpenCode can answer -32603 while its providers are still opening; a later attempt lists them.
@@ -72,8 +72,10 @@ export async function readSessionModels(
   const initialized = await connection.initialize()
   assertStructuredAgentResolutionCurrent(operation)
   observeAcpForkSupport(spec.agent, initialized)
-  const deletes = Boolean(initialized.agentCapabilities?.sessionCapabilities?.delete)
-  if (!deletes && !listing.sessionFolderArgs && !listing.discardSession) {
+  const deleteMethod = initialized.agentCapabilities?.sessionCapabilities?.delete
+    ? 'session/delete'
+    : listing.deleteSessionExtension
+  if (!deleteMethod && !listing.sessionFolderArgs && !listing.discardSession) {
     throw new Error(`${spec.agent} cannot delete a session, so it lists its models only in chats`)
   }
   const started = await startListingSession(connection, workspace, operation)
@@ -81,8 +83,8 @@ export async function readSessionModels(
   let stopped = false
   const cleanup = async (): Promise<void> => {
     stopped = true
-    if (deletes) {
-      await connection.deleteSession(started.sessionId).catch((error: unknown) => {
+    if (deleteMethod) {
+      await connection.deleteSession(started.sessionId, deleteMethod).catch((error: unknown) => {
         console.warn(`[acp-model-catalog] ${spec.agent} kept its listing session:`, error)
       })
     }

@@ -128,8 +128,8 @@ export const SKILL_INSTALL_PROVIDERS = Object.freeze([
   {
     id: 'mistral-vibe',
     displayName: 'Mistral Vibe',
-    globalSegments: null,
-    workspaceSegments: null
+    globalSegments: ['.vibe', 'skills'],
+    workspaceSegments: ['.vibe', 'skills']
   },
   {
     id: 'qwen-code',

@@ -83,6 +83,7 @@ export async function readAcpSessionCommands(input: {
   signal: AbortSignal
   check: () => void
   disposableStorage: boolean
+  deleteSessionExtension?: string
   /** The session this scan started, for a caller that disposes of it. */
   onSession?: (sessionId: string) => void
   logger?: StructuredAgentSessionLogger
@@ -120,8 +121,10 @@ export async function readAcpSessionCommands(input: {
     input.onInitialize?.(initialized)
     options.adoptInitialize(initialized)
     check()
-    const deletes = Boolean(initialized.agentCapabilities?.sessionCapabilities?.delete)
-    if (!deletes && !input.disposableStorage) {
+    const deleteMethod = initialized.agentCapabilities?.sessionCapabilities?.delete
+      ? 'session/delete'
+      : input.deleteSessionExtension
+    if (!deleteMethod && !input.disposableStorage) {
       return { commands: undefined, fromAgent: false }
     }
     const starting = connection.start({ cwd: input.cwd, mcpServers: [] })
@@ -143,8 +146,8 @@ export async function readAcpSessionCommands(input: {
       return { commands: options.readCommands(), fromAgent: true }
     } finally {
       // Best effort: a cancelled scan can close the agent before the delete lands.
-      if (deletes) {
-        await connection.deleteSession(started.sessionId).catch((error: unknown) => {
+      if (deleteMethod) {
+        await connection.deleteSession(started.sessionId, deleteMethod).catch((error: unknown) => {
           input.logger?.warn('ACP command discovery kept its session', {
             scope: 'acp-command-discovery',
             error

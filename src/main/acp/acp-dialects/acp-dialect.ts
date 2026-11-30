@@ -281,6 +281,8 @@ export type AcpDialect = {
   fastConfigId?: string
   /** This agent's on/off thinking parameter, written only for a CLI model id that names it. */
   thinkingConfigId?: string
+  /** Reasoning effort select an agent labels outside the ACP thought_level category. */
+  effortConfigId?: string
   /** This agent's mode values, mapped to Orca's Build/Plan interaction mode. */
   interactionModes?: Readonly<Record<AgentSessionInteractionMode, string>>
 }

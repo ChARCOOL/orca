@@ -240,6 +240,7 @@ export class AcpAtRestCommandCatalog extends AtRestCommandCatalog {
                   check()
                 },
                 disposableStorage: folder !== undefined || discardSessions !== null,
+                deleteSessionExtension: listing.deleteSessionExtension,
                 onSession: (sessionId) => started.push(sessionId),
                 logger: deps.logger
               })

@@ -143,7 +143,8 @@ export class AcpSessionRuntime {
   }
 
   /** Requires advertised session deletion support. */
-  deleteSession = (sessionId: string) => this.call('session/delete', { sessionId }, z.unknown())
+  deleteSession = (sessionId: string, method = 'session/delete') =>
+    this.call(method, { sessionId }, z.unknown())
 
   start(
     options: AcpSessionStartOptions,

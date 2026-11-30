@@ -134,6 +134,12 @@ const NATIVE_CHAT_AGENT_PROFILES: Record<NativeChatAgent, NativeChatAgentProfile
   codebuddy: {
     skillPrefix: '/',
     skillSourceOwner: 'codebuddy'
+  },
+  'mistral-vibe': {
+    skillPrefix: '/',
+    skillSourceOwner: 'mistral-vibe',
+    readsSkillFoldersOf: ['claude'],
+    keepsScannedSkills: true
   }
 }
 
