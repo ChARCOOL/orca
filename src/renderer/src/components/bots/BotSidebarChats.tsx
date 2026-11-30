@@ -28,6 +28,7 @@ import { BotChatPaging, BotChatRowEnd, useBotChatPress } from './BotChatRowContr
 import type { BotChatTree } from './use-bot-chat-tree'
 import { BotChatContextMenu, BotChatMoreButton, botChatHasMenu } from './BotChatRowMenu'
 import { openBotSession } from './bot-session-open'
+import { BotSidebarNativeWorkers, useBotSidebarNativeWorkers } from './BotSidebarNativeWorkers'
 import { botSidebarEntryKey } from './bot-sidebar-entry-keys'
 import { useBotsRevealRequest } from './bots-sidebar-reveal-context'
 import { BotSidebarOlderToggle } from './BotSidebarOlderChats'
@@ -298,7 +299,12 @@ function BotSidebarChat({
   onOpen: () => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const { chat, foldable, open, lines, paging, steps } = view
+  const { chat, lines, paging, steps } = view
+  const workers = useBotSidebarNativeWorkers(chat)
+  const foldKey = botChatFoldKey(bot.hostId, bot.id, chat.chatId)
+  const fold = useAppStore((state) => state.botChatFolds[foldKey])
+  const foldable = view.foldable || (!folded && workers.length > 0)
+  const open = foldable && fold === 'open'
   const { active, toggle, highlight } = useBotChatPress(bot, chat.chatId)
   const title = chatTitle(t, chat)
   const label = useBotChatLabel(chat, title)
@@ -371,6 +377,11 @@ function BotSidebarChat({
       </BotChatContextMenu>
       {open ? (
         <div className="ml-3 flex flex-col gap-1">
+          <BotSidebarNativeWorkers
+            bot={bot}
+            sessionId={chat.liveSessionId ?? chat.chatId}
+            workers={workers}
+          />
           <AttachedWorktreeCards
             roots={lines}
             lineageChildrenByParentIdentity={lineageChildrenByParentIdentity}

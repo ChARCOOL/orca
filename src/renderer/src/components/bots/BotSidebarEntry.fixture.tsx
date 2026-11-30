@@ -3,6 +3,11 @@ import { makeWorktree } from '@/store/slices/worktrees/worktree.test-fixture'
 import type { BotChatTreeChat, BotChatTreeWorker } from '../../../../shared/bots/bot-chat-tree'
 import { worktreeWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
 import { chat, clickText, fixtureFor, HOUR, NOW, worker } from './bot-sidebar-entry-fixture'
+import { acceptedAgentStatuses } from '@/store/slices/agent-status/status-ownership/accepted-agent-statuses'
+import { structuredAgentSessionStatusPaneKey } from '../../../../shared/agent-session/view/structured-agent-session-tab'
+import { structuredAgentSessionPaneKey } from '../../../../shared/agent-session/view/structured-agent-session-projection'
+import { useNativeChatOpenSubagent } from '@/components/native-chat/subagents/native-chat-open-subagent'
+import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
 
 const HOME_WORKERS = [
   worker('paired-bots-relay-auth', 'needs-you'),
@@ -130,6 +135,100 @@ export const selectedWithChildren = defineFixture({
 
 /** The whole bot folded: it reads none of its chats. */
 export const botFolded = fixtureFor(normalDay(HOME_WORKERS), {}, true)
+
+const nativeWorkerHome = fixtureFor(
+  [chat('home', 'Home Chat', 'home', {}, { tab: true, live: 'replying' })],
+  { home: 'open' }
+)
+const nativeWorkerPane = structuredAgentSessionStatusPaneKey('home')
+const nativeWorkerHomeKey = folderWorkspaceKey('fw-builder')
+const nativeWorkerTab = {
+  id: 'visible-home',
+  entityId: 'home',
+  groupId: 'home-group',
+  worktreeId: nativeWorkerHomeKey,
+  contentType: 'agent-session' as const,
+  agentSessionAgent: 'claude' as const,
+  label: 'Home Chat',
+  customLabel: null,
+  color: null,
+  sortOrder: 0,
+  createdAt: NOW
+}
+
+function NativeWorkerSelection() {
+  const paneKey = structuredAgentSessionPaneKey(nativeWorkerTab.id, nativeWorkerTab.entityId)
+  const selected = useNativeChatOpenSubagent(paneKey)
+  return <output aria-label="Selected subagent">{selected?.agentId}</output>
+}
+
+export const nativeWorker = defineFixture({
+  ...nativeWorkerHome,
+  render: () => (
+    <>
+      {nativeWorkerHome.render()}
+      <NativeWorkerSelection />
+    </>
+  ),
+  store: {
+    ...nativeWorkerHome.store,
+    activeView: 'terminal',
+    activeWorktreeId: nativeWorkerHomeKey,
+    activeWorkspaceKey: nativeWorkerHomeKey,
+    unifiedTabsByWorktree: { [nativeWorkerHomeKey]: [nativeWorkerTab] },
+    groupsByWorktree: {
+      [nativeWorkerHomeKey]: [
+        {
+          id: nativeWorkerTab.groupId,
+          worktreeId: nativeWorkerHomeKey,
+          activeTabId: nativeWorkerTab.id,
+          tabOrder: [nativeWorkerTab.id]
+        }
+      ]
+    },
+    agentStatusByPaneKey: acceptedAgentStatuses([
+      [
+        nativeWorkerPane,
+        {
+          paneKey: nativeWorkerPane,
+          worktreeId: 'folder:fw-builder',
+          state: 'working',
+          prompt: '',
+          agentType: 'claude',
+          structuredHostOwned: true,
+          updatedAt: NOW,
+          stateStartedAt: NOW,
+          stateHistory: [],
+          children: [
+            {
+              id: 'native-review',
+              providerId: 'agent-review',
+              kind: 'agent',
+              name: 'Review MR routing',
+              state: 'working',
+              membership: 'live',
+              firstObservedAt: NOW,
+              observedAt: NOW,
+              stoppable: true,
+              invocation: { invocationId: 'spawn-review', generation: 1 }
+            },
+            {
+              id: 'native-workflow',
+              kind: 'workflow',
+              name: 'Run review workflow',
+              state: 'working',
+              membership: 'live',
+              firstObservedAt: NOW,
+              observedAt: NOW,
+              stoppable: false,
+              invocation: { invocationId: 'start-workflow', generation: 1 }
+            }
+          ]
+        }
+      ]
+    ])
+  }
+})
 
 /** After one step on the rollout chat: 8 more finished lines, then Show fewer. */
 export const linesStep = defineFixture({

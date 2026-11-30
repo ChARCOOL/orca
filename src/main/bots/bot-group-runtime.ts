@@ -33,6 +33,8 @@ import {
 import { stopBotGroup } from './bot-group-stop'
 import { renameBotGroupThread } from './bot-group-thread-rename'
 import { pausedBotChatHoldsMail } from './bot-paused-mail'
+import { botOfSession } from './bot-session-tabs'
+import { nativeChatQueueFollowUps } from '../../shared/native-chat/input/composer/native-chat-follow-up-behavior'
 import {
   assertGroupPeerScope,
   liveGroupOperation,
@@ -99,6 +101,13 @@ export function markBotGroupRoomUnread(runtime: OrcaRuntimeService, sessionId: s
 export function botMailOwner(runtime: OrcaRuntimeService): StructuredMailOwner {
   return {
     mailHeld: (sessionId) => pausedBotChatHoldsMail(runtime, sessionId),
+    steerBotMail: ({ body, dispatchId, sessionId }) =>
+      dispatchId === null &&
+      body.from?.senders.every((sender) => sender.bot === true) === true &&
+      body.from.senders.length > 0 &&
+      !isBotGroupMemberSession(sessionId) &&
+      !nativeChatQueueFollowUps(runtime.requireStore().getSettings()) &&
+      botOfSession(runtime.bots, sessionId) !== null,
     beforeSend: (input) =>
       isBotGroupMemberSession(input.sessionId) && runtimeBotGroups(runtime).reserveMailTurn(input),
     narrowBatch: (sessionId, messages) =>

@@ -4,6 +4,8 @@ import { targetBotChatLatest } from '@/lib/agent-session/open/bot-link-item-targ
 import { callBotRpc } from '@/lib/bot-hosts'
 import { selectFocusedChatTab } from '@/lib/focused-chat-workers'
 import { useAppStore } from '@/store'
+import { openNativeChatSubagent } from '@/components/native-chat/subagents/native-chat-open-subagent'
+import { structuredAgentSessionPaneKey } from '../../../../shared/agent-session/view/structured-agent-session-projection'
 import { requestNativeChatComposerFocus } from '@/components/native-chat/composer/focus/native-chat-composer-focus-intent'
 import type { Bot } from '../../../../shared/bot-types'
 import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
@@ -35,8 +37,23 @@ function shownChatTab(bot: Bot, sessionId: string): { id: string } | null {
 
 /** Opens one of the bot's chats as a focused tab; a thread's or a run's gets its tab here. The chat
  *  already on screen goes to its newest output, its composer focused with the usual glow. */
-export function openBotSession(bot: Bot, sessionId: string): void {
+export function openBotSession(bot: Bot, sessionId: string, subagentId?: string): void {
   const shown = shownChatTab(bot, sessionId)
+  if (subagentId) {
+    if (shown) {
+      cancelPendingBotThreadOpen()
+      openNativeChatSubagent(structuredAgentSessionPaneKey(shown.id, sessionId), subagentId)
+      return
+    }
+    void activate(bot, sessionId).then((opened) => {
+      const tab = opened ? shownChatTab(bot, sessionId) : null
+      if (tab) {
+        openNativeChatSubagent(structuredAgentSessionPaneKey(tab.id, sessionId), subagentId)
+        void markSeen(bot, [sessionId])
+      }
+    })
+    return
+  }
   if (shown) {
     cancelPendingBotThreadOpen()
     targetBotChatLatest(sessionId)

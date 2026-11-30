@@ -255,8 +255,7 @@ export function createStructuredMailboxPointerHost(
             : structuredSessionPointerCallerKey(input.sessionId),
           turn: {
             body: input.body,
-            // A person's message: queued behind running work or a question, one handed over per turn.
-            delivery: 'queue',
+            delivery: owner?.steerBotMail?.(input) ? 'now' : 'queue',
             operationId: input.operationId,
             expectedRuntimeFence: input.expectedRuntimeFence,
             beforeRun: () => {
