@@ -72,6 +72,7 @@ export const MISTRAL_VIBE_LAUNCH_SPEC: AcpLaunchSpec = {
     listingNamesConfiguredModel: false,
     inPrivateFolder: true,
     listsOnDemand: true,
+    listsEffortPerModel: true,
     deleteSessionExtension: '_session/delete',
     listsCommandsInChatFolder: true
   },

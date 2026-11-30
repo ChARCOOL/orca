@@ -9,7 +9,8 @@ const subagentMeta = lazyZodSchema(() =>
     child_session_id: z.string().min(1),
     agent: z.string().nullish(),
     task: z.string().nullish(),
-    response: z.string().nullish()
+    response: z.string().nullish(),
+    tool_name: z.string().nullish()
   })
 )
 
@@ -18,10 +19,15 @@ export function mistralVibeToolSubagents(update: ToolCallUpdate): AcpSubagentUpd
   if (!parsed.success) {
     return []
   }
-  const { child_session_id: id, task, agent, response } = parsed.data
+  const { child_session_id: id, task, agent, response, tool_name: toolName } = parsed.data
   const label = task?.trim().split('\n')[0]?.slice(0, 120) || agent?.trim()
   const reply = response?.trim()
+  // The spawn call completes when Vibe starts the child, before its turn finishes.
   const state =
-    update.status === 'completed' ? 'completed' : update.status === 'failed' ? 'failed' : 'working'
+    update.status === 'failed'
+      ? 'failed'
+      : update.status === 'completed' && toolName !== 'agents.spawn' && reply
+        ? 'completed'
+        : 'working'
   return [{ id, state, ...(label ? { label } : {}), ...(reply ? { reply } : {}) }]
 }
