@@ -87,3 +87,7 @@ This upgrade deliberately leaves that shared persistence migration separate from
 Local validation uses macOS arm64 with hidden/background Electron windows and isolated test profiles. Tests never record microphone audio or overwrite the developer's clipboard. Automated coverage includes dictation byte transport, JPEG clipboard recovery and PNG previews, file-list parsing across platform formats, clipboard limits and concurrent write verification, remote attachment/upload routes, browser zoom/reload/popup behavior, fresh-profile startup, and terminal file-link/external-edit flows.
 
 Run the regular desktop typecheck, focused unit tests, changed-code-quality gate, E2E type-error ratchet, and desktop build. The broad E2E typecheck has a grandfathered baseline and optional cloud/mobile dependencies; the ratchet is the regression gate. Windows WER loading, Explorer paste, packaged ASAR behavior, Linux Wayland/X11, GPU/WebGL, and native OS prompts require the corresponding platform CI or isolated-display tests. macOS source tests alone do not establish those results.
+
+### macOS GPU acceleration
+
+Electron 45.4.1 on macOS 27 falls back to software compositing and disables WebGL when launched with `--disable-skia-graphite`. The app uses Chromium’s default Metal renderer. Verify accelerated compositing and WebGL in a packaged build, and check terminal redraw after idle because the old switch worked around tile corruption.
