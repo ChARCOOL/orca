@@ -103,6 +103,7 @@ const OMP_COMMANDS: readonly SlashCommandSuggestion[] = [
     opensInTerminal: true
   },
   { name: 'plan', description: 'Toggle plan mode' },
+  { name: 'goal', description: 'Set or view the goal', builtin: true },
   { name: 'compact', description: 'Compact conversation context' },
   { name: 'clear', description: 'Clear context while keeping the session' },
   { name: 'new', description: 'Start a new session' },
@@ -162,11 +163,18 @@ const OPENCODE_COMMANDS: readonly SlashCommandSuggestion[] = [
   { name: 'export', description: 'Export the session in Terminal', opensInTerminal: true }
 ]
 
+// Vibe's ACP registry has no goal command; its model owns the goal tools, so the objective goes as prose.
+const MISTRAL_VIBE_COMMANDS: readonly SlashCommandSuggestion[] = [
+  ...COMMON_COMMANDS,
+  { name: 'goal', description: 'Set or view the goal', builtin: true }
+]
+
 const COMMANDS_BY_AGENT: Partial<Record<AgentType, readonly SlashCommandSuggestion[]>> = {
   claude: CLAUDE_COMMANDS,
   openclaude: OPENCLAUDE_COMMANDS,
   codex: CODEX_COMMANDS,
   omp: OMP_COMMANDS,
+  'mistral-vibe': MISTRAL_VIBE_COMMANDS,
   opencode: OPENCODE_COMMANDS,
   opencode2: OPENCODE_COMMANDS
 }

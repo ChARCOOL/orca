@@ -35,6 +35,17 @@ export class AcpAgentError extends AcpRpcError {
   }
 }
 
+/** A provider-side 5xx answer, including a 5xx error envelope returned with a success status. */
+export function transientProviderFailure(error: unknown): boolean {
+  if (!(error instanceof AcpAgentError) || error.code !== -32603) {
+    return false
+  }
+  return (
+    /\bStatus 5\d\d\b/.test(error.message) ||
+    /raw_status_code['"]?\s*[:=]\s*5\d\d/.test(error.message)
+  )
+}
+
 /** Only an agent-declared temporary answer permits retrying a saved conversation. */
 export function temporaryAcpProviderAnswer(error: unknown): boolean {
   return (

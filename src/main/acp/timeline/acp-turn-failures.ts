@@ -8,6 +8,7 @@ import {
 } from '../../../shared/agent-session/failures/agent-session-failure'
 
 import { agentSessionFailureWords } from '../../../shared/agent-session/failures/agent-session-failure-words'
+import { sanitizeProviderErrorText } from '../transport/provider-error-text'
 import { BoundedMap } from '../../../shared/collections/bounded-map'
 import type {
   ProviderTimelineEvent,
@@ -136,7 +137,7 @@ export class AcpTurnFailures {
   ): ProviderTimelineEvent[] {
     const written = this.rows.peek(turn)
     const { notSignedIn: authenticationRequired, usageLimited, usageLimit: limit } = evidence
-    const diagnostic = providerDiagnostic(evidence.text, 'person')
+    const diagnostic = providerDiagnostic(sanitizeProviderErrorText(evidence.text), 'person')
     if (
       written &&
       written.text === (diagnostic?.text ?? '') &&

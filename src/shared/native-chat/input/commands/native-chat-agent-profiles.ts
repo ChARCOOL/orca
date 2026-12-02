@@ -139,8 +139,14 @@ const NATIVE_CHAT_AGENT_PROFILES: Record<NativeChatAgent, NativeChatAgentProfile
     skillPrefix: '/',
     skillSourceOwner: 'mistral-vibe',
     readsSkillFoldersOf: ['claude'],
-    keepsScannedSkills: true
+    keepsScannedSkills: true,
+    textDrivenCommands: ['goal']
   }
+}
+
+/** Commands an agent handles as prose although it reports its own skills and needs no profile. */
+const TEXT_DRIVEN_COMMANDS_BY_AGENT: Partial<Record<AgentType, readonly string[]>> = {
+  omp: ['goal']
 }
 
 /** Whether `skill` under `source` reaches `profile`'s agent: shared roots unless the profile sets
@@ -229,7 +235,10 @@ export function getTextDrivenNativeChatCommands(
   if (!agent) {
     return []
   }
-  const names = new Set(getNativeChatAgentProfile(agent)?.textDrivenCommands ?? [])
+  const names = new Set([
+    ...(getNativeChatAgentProfile(agent)?.textDrivenCommands ?? []),
+    ...(TEXT_DRIVEN_COMMANDS_BY_AGENT[agent] ?? [])
+  ])
   return names.size === 0
     ? []
     : getVerifiedNativeChatCommands(agent).filter((command) => names.has(command.name))
