@@ -168,6 +168,21 @@ export function isBareStructuredAgentSessionGoalCommand(text: string): boolean {
   return command?.name === 'goal' && command.argument === ''
 }
 
+/** `/goal <objective>` typed into the composer is a goal, not an ordinary message. */
+export function structuredAgentSessionTypedGoalObjective(
+  text: string,
+  hostSetsGoals: boolean
+): string | null {
+  const command = commandParts(text)
+  if (command?.name !== 'goal' || command.argument === '') {
+    return null
+  }
+  if (hostSetsGoals && structuredAgentSessionGoalChange(command.argument).kind !== 'set') {
+    return null
+  }
+  return command.argument
+}
+
 function unavailable(name: string): StructuredAgentSessionCommandOutcome {
   return {
     handled: true,

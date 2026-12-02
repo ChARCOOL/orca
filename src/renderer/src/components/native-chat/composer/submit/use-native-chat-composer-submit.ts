@@ -15,7 +15,8 @@ import {
 } from '../../drafts/native-chat-composer-draft-store'
 import {
   isBareStructuredAgentSessionGoalCommand,
-  isStructuredAgentSessionHostCommand
+  isStructuredAgentSessionHostCommand,
+  structuredAgentSessionTypedGoalObjective
 } from '../../../../../../shared/agent-session/view/structured-agent-session-composer'
 import {
   structuredAgentSessionGoalObjective,
@@ -209,7 +210,20 @@ export function useNativeChatComposerSubmit(args: {
       if (nativeChatImagesHoldSend(imageAttachments)) {
         return
       }
-      if (threadGoal && structuredTransport && isBareStructuredAgentSessionGoalCommand(draft)) {
+      if (
+        structuredTransport &&
+        !active &&
+        structuredAgentSessionTypedGoalObjective(draft, threadGoal !== undefined) !== null
+      ) {
+        // A typed /goal objective sets the goal now instead of becoming an ordinary message.
+        if (!disabled) {
+          setGoal(intent)
+        }
+      } else if (
+        threadGoal &&
+        structuredTransport &&
+        isBareStructuredAgentSessionGoalCommand(draft)
+      ) {
         // Bare /goal always enters goal mode; even there it must not become an objective.
         setDraft('')
         setCaret(0)
