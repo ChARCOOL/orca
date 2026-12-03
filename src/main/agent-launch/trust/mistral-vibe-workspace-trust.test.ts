@@ -29,6 +29,7 @@ function trustFile(): string {
 }
 
 function readLists(): { trusted: string[]; untrusted: string[] } {
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the test writes this file itself as two string lists.
   const parsed = parseToml(readFileSync(trustFile(), 'utf-8')) as Record<string, string[]>
   return { trusted: parsed.trusted ?? [], untrusted: parsed.untrusted ?? [] }
 }

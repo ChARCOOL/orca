@@ -4,7 +4,11 @@ import { tmpdir } from 'node:os'
 import type * as NodeOs from 'node:os'
 import { afterAll, describe, expect, it, vi } from 'vitest'
 
-const home = vi.hoisted(() => ({ dir: '' }))
+const home = vi.hoisted(() => {
+  // The vibe session root derives from VIBE_HOME when set; keep it under the mocked home.
+  delete process.env.VIBE_HOME
+  return { dir: '' }
+})
 vi.mock('node:os', async (importOriginal) => {
   const actual = await importOriginal<typeof NodeOs>()
   return { ...actual, homedir: () => home.dir }

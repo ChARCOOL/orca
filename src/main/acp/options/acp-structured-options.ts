@@ -340,7 +340,10 @@ export class AcpStructuredOptions {
   }
 
   private effortOption(): SelectOption | null {
-    return this.idSelect(this.dialect.effortConfigId) ?? acpEffortOption(this.configOptions)
+    return (
+      this.idSelect(this.dialect.effortConfigId) ??
+      acpEffortOption(this.configOptions, this.dialect.effortConfigId)
+    )
   }
 
   private idSelect(id: string | undefined): SelectOption | null {

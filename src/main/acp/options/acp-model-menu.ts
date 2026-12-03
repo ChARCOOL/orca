@@ -9,7 +9,7 @@ type SelectOption = Extract<SessionConfigOption, { type: 'select' }>
 
 /** Native choices never establish an unobserved model's capability or configured default. */
 export function acpModelMenuModels(input: {
-  dialect: Pick<AcpDialect, 'modelEfforts' | 'familyEfforts'>
+  dialect: Pick<AcpDialect, 'modelEfforts' | 'modelChoiceEfforts' | 'familyEfforts'>
   modelOption: SelectOption | null
   effortOption: SelectOption | null
   state: SessionModelState | null
@@ -23,14 +23,18 @@ export function acpModelMenuModels(input: {
         ...(choice.description ? { description: choice.description } : {})
       }))
     : []
+  const choices = modelOption ? acpSelectChoices(modelOption) : []
+  const choiceById = new Map(choices.map((choice) => [choice.value, choice]))
   return acpListedModels(modelOption, state).map((model) => {
     const info = state?.availableModels.find((entry) => entry.modelId === model.id)
+    const choice = choiceById.get(model.id)
     // The running model's live menu outranks variants advertised for its family.
     const advertised = info
       ? dialect.modelEfforts?.(info)
       : model.id === currentModel
         ? undefined
-        : dialect.familyEfforts?.(model.id, state?.availableModels ?? [])
+        : ((choice ? dialect.modelChoiceEfforts?.(choice) : undefined) ??
+          dialect.familyEfforts?.(model.id, state?.availableModels ?? []))
     // A current-session menu supplies no negative evidence about an unobserved model.
     const sessionMenu =
       model.id === currentModel

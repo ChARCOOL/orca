@@ -2,6 +2,7 @@ import {
   isAiVaultDeletableAgent,
   isAiVaultSyntheticSessionPath as isSyntheticAiVaultSessionPath
 } from '../../../../../../shared/ai-vault/contracts/ai-vault-session-deletion'
+import { isVibeUnifiedSessionPath } from '../../../../../../shared/ai-vault/session-display/vibe-unified-session-path'
 import type { AiVaultSession } from '../../../../../../shared/ai-vault/contracts/ai-vault-types'
 import { parseRoutableExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import { translate } from '@/i18n/i18n'
@@ -48,7 +49,10 @@ export function aiVaultSessionDeleteBlockedReason(
       'Only sessions on this device can be deleted.'
     )
   }
-  if (isSyntheticAiVaultSessionPath(session.filePath)) {
+  if (
+    isSyntheticAiVaultSessionPath(session.filePath) ||
+    (session.agent === 'mistral-vibe' && isVibeUnifiedSessionPath(session.filePath))
+  ) {
     return t(
       'auto.components.right.sidebar.AiVaultSessionRow.deleteReasonSyntheticPath',
       "This session can't be deleted from Orca."

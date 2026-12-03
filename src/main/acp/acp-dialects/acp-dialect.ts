@@ -22,6 +22,7 @@ import type {
   CompactionUpdate,
   InitializeResponse,
   ModelInfo,
+  SessionConfigSelectOption,
   SessionNotification,
   SessionUpdate,
   ToolCallUpdate
@@ -207,6 +208,8 @@ export type AcpDialect = {
   ): { sessionId: string; promptId: string; stopReason: string } | undefined
   contextWindow?(models: unknown): number | undefined
   modelEfforts?(model: ModelInfo): AcpAdvertisedEfforts
+  /** Efforts a model select's own choice advertises, for models the session isn't running. */
+  modelChoiceEfforts?(choice: SessionConfigSelectOption): AcpAdvertisedEfforts | undefined
   /** Efforts of a listed model family that `models` advertises only as per-effort variants. */
   familyEfforts?(family: string, models: readonly ModelInfo[]): AcpAdvertisedEfforts | undefined
   /** A saved model id the chat lists as another row and effort, e.g. a family's level id. */

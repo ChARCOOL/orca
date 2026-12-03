@@ -24,11 +24,11 @@
 2 src/main/agent-hooks/wsl-relay/wsl-hook-relay-deps.ts
 3 src/main/agent-hooks/wsl-relay/wsl-hook-relay-launch.ts
 2 src/main/agent-launch/trust/agent-trust-ownership-ledger.ts
-10 src/main/agent-launch/trust/agent-trust-presets.ts
+16 src/main/agent-launch/trust/agent-trust-presets.ts # Vibe trust store reads and rewrites its two lists in place (stablyai/orca#48441)
 2 src/main/agent-launch/trust/agent-workspace-trust-spawn.ts
 5 src/main/agent-launch/trust/agent-workspace-trust.ts
 1 src/main/agent-launch/trust/antigravity-workspace-trust-ownership.ts
-12 src/main/agent-launch/trust/execution-host-workspace-trust.ts
+13 src/main/agent-launch/trust/execution-host-workspace-trust.ts # Vibe joins the pre-trust presets (stablyai/orca#48441)
 3 src/main/ai-vault-search/session-search-child-service.ts
 4 src/main/ai-vault-search/session-search-enablement.ts
 2 src/main/ai-vault-search/storage/session-search-schema.ts
@@ -760,6 +760,8 @@
 1 src/main/media/media-preview-protocol.ts
 1 src/main/memory/hydrate-local-pty-registry.ts
 13 src/main/mimo/hook-service.ts
+1 src/main/mistral-vibe-usage/mistral-vibe-usage-provider.ts # Vibe usage runs through the shared scan worker (stablyai/orca#42403)
+1 src/main/mistral-vibe-usage/store.ts # Vibe usage store delegates cache splits to the worker (stablyai/orca#42403)
 1 src/main/muse-usage/muse-usage-provider.ts
 1 src/main/muse-usage/store.ts
 8 src/main/muse/hook-service.ts
@@ -1422,7 +1424,7 @@
 8 src/main/updater/serve-update-handoff.ts
 1 src/main/updater/update-install-exit-watchdog.ts
 3 src/main/updater/updater-events.ts
-6 src/main/usage/scan-worker/usage-scan-worker-spawn.ts
+7 src/main/usage/scan-worker/usage-scan-worker-spawn.ts # Vibe usage reuses the shared scan worker (stablyai/orca#42403)
 1 src/main/warp-themes/auto-discovered-theme-files.ts
 6 src/main/warp-themes/discovery.ts
 1 src/main/warp-themes/index.ts

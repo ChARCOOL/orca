@@ -1,3 +1,4 @@
+import { normalizeEol } from '../../text/normalize-eol'
 import type { SkillFrontmatterSummary } from './skills'
 
 type FrontmatterValue = string | string[]
@@ -14,7 +15,7 @@ function stripQuotePair(value: string): string {
 }
 
 function parseYamlFrontmatter(raw: string): Record<string, FrontmatterValue> {
-  const lines = raw.replace(/\r\n/g, '\n').replace(/\r$/, '').split('\n')
+  const lines = normalizeEol(raw).split('\n')
   const data: Record<string, FrontmatterValue> = {}
   let index = 0
   while (index < lines.length) {

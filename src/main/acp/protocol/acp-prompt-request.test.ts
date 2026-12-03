@@ -3,6 +3,7 @@ import type { PromptResponse } from '../generated/acp-protocol.generated'
 import { AcpAgentError } from '../transport/acp-errors'
 import { AcpPromptRequest } from './acp-prompt-request'
 
+// oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: a PromptResponse's only field this fake needs is stopReason.
 const END_TURN = { stopReason: 'end_turn' } as PromptResponse
 
 describe('AcpPromptRequest transient retry', () => {

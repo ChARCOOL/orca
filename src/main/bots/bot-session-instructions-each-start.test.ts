@@ -42,7 +42,7 @@ describe('standing instructions on every start', () => {
       cline: true,
       devin: false,
       codebuddy: true,
-      'mistral-vibe': true
+      'mistral-vibe': false
     })
   })
 

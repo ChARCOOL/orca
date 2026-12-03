@@ -158,7 +158,13 @@ const AGENT_CLI_UPDATE_DEFINITIONS: Record<AgentCliUpdateAgent, AgentCliUpdateDe
     plan: () => ({ runnable: false, command: 'devin update' })
   },
   // `codebuddy update` follows how it was installed (npm, Homebrew or its native installer).
-  codebuddy: { latest: () => npm('@tencent-ai/codebuddy-code'), plan: selfUpdate('update') }
+  codebuddy: { latest: () => npm('@tencent-ai/codebuddy-code'), plan: selfUpdate('update') },
+  // Vibe publishes releases on GitHub (tags vX.Y.Z), not npm; `vibe update` needs a terminal for
+  // unpinned installs, so the plan is a manual command rather than a runnable one.
+  'mistral-vibe': {
+    latest: () => ({ kind: 'github', repo: 'mistralai/mistral-vibe', tagPrefix: 'v' }),
+    plan: () => ({ runnable: false, command: 'vibe update' })
+  }
 }
 
 export function agentCliUpdateDefinition(agent: AgentCliUpdateAgent): AgentCliUpdateDefinition {
