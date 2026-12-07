@@ -3,8 +3,7 @@ import { makeWorktree } from '@/store/slices/worktrees/worktree.test-fixture'
 import type { BotChatTreeChat, BotChatTreeWorker } from '../../../../shared/bots/bot-chat-tree'
 import { chat, clickText, fixtureFor, HOUR, NOW, worker } from './bot-sidebar-entry-fixture'
 import { acceptedAgentStatuses } from '@/store/slices/agent-status/status-ownership/accepted-agent-statuses'
-import { structuredAgentSessionStatusPaneKey } from '../../../../shared/agent-session/view/structured-agent-session-tab'
-import { structuredAgentSessionPaneKey } from '../../../../shared/agent-session/view/structured-agent-session-projection'
+import { chatPaneKey } from '../../../../shared/agent-session/view/chat-pane-address'
 import { useNativeChatOpenSubagent } from '@/components/native-chat/subagents/native-chat-open-subagent'
 import {
   folderWorkspaceKey,
@@ -142,7 +141,7 @@ const nativeWorkerHome = fixtureFor(
   [chat('home', 'Home Chat', 'home', {}, { tab: true, live: 'replying' })],
   { home: 'open' }
 )
-const nativeWorkerPane = structuredAgentSessionStatusPaneKey('home')
+const nativeWorkerPane = chatPaneKey('home')
 const nativeWorkerHomeKey = folderWorkspaceKey('fw-builder')
 const nativeWorkerTab = {
   id: 'visible-home',
@@ -159,7 +158,7 @@ const nativeWorkerTab = {
 }
 
 function NativeWorkerSelection() {
-  const paneKey = structuredAgentSessionPaneKey(nativeWorkerTab.id, nativeWorkerTab.entityId)
+  const paneKey = chatPaneKey(nativeWorkerTab.entityId)
   const selected = useNativeChatOpenSubagent(paneKey)
   return <output aria-label="Selected subagent">{selected?.agentId}</output>
 }

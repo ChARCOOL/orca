@@ -2,10 +2,12 @@ import { RuntimeWorkspaceCatalog } from './workspace-catalog'
 import type { Repo } from '../../../../shared/repository/repo-types'
 import type { ProjectExecutionRuntimeResolution } from '../../../../shared/execution-host/project-execution-runtime'
 import {
+  adaptiveWorktreeScanTtlMs,
+  MAX_ADAPTIVE_RUNTIME_SCAN_TTL_MS,
+  MAX_RUNTIME_SCAN_FAILURE_REUSE_MS,
   resolveWorktreeScanCacheTtlMs,
   resolveWorktreeScanRuntime
 } from './runtime-worktree-scan-cache'
-import { WORKTREE_SCAN_ADMIN_RECONCILE_INTERVAL_MS } from './worktree-scan-admin-budget'
 import { getLocalProjectWorktreeGitOptionsForRuntime } from '../../../workspaces/execution-host/project-runtime-git-options'
 import { createLocalAdminFingerprintVerifier } from './repo-worktree-admin-fingerprint'
 import type { RuntimeWorktreeScanResult } from './repo-worktree-resolution-scan'
@@ -49,7 +51,7 @@ export abstract class RuntimeWorkspaceRepoScanRefresh extends RuntimeWorkspaceCa
       const known = peekWorktreeCatalog(repo, runtimeKey)
       return known?.current
         ? runtimeResultForObservation(known.observation)
-        : { ok: false, worktrees: this.listStoredWorktreesForResolution(repo) }
+        : { ok: false, worktrees: this.listStoredWorktreesForResolution(repo), storedRows: true }
     }
     // Admission and the owner route must agree: a route replaced while the distro check ran is not read.
     const live = this.store
@@ -60,14 +62,20 @@ export abstract class RuntimeWorkspaceRepoScanRefresh extends RuntimeWorkspaceCa
       getLocalProjectWorktreeGitOptionsForRuntime(repo, live.projectRuntime).wslDistro !==
         gitOptions.wslDistro
     ) {
-      return { ok: false, worktrees: this.listStoredWorktreesForResolution(repo) }
+      return { ok: false, worktrees: this.listStoredWorktreesForResolution(repo), storedRows: true }
     }
-    const ttlMs = resolveWorktreeScanCacheTtlMs(repo)
+    const known = peekWorktreeCatalog(repo, runtimeKey)
+    // Preserve last known observation metrics across invalidations so giant repos keep their adaptive TTL.
+    const ttlMs = adaptiveWorktreeScanTtlMs(
+      resolveWorktreeScanCacheTtlMs(repo),
+      known?.observation,
+      MAX_ADAPTIVE_RUNTIME_SCAN_TTL_MS
+    )
     // WSL execution cannot be described by local admin reads; a TTL at the ceiling could never reuse a probe.
-    const verifier =
-      ttlMs < WORKTREE_SCAN_ADMIN_RECONCILE_INTERVAL_MS && !gitOptions.wslDistro
-        ? createLocalAdminFingerprintVerifier(repo)
-        : undefined
+    const adminVerifier = gitOptions.wslDistro
+      ? undefined
+      : createLocalAdminFingerprintVerifier(repo)
+    const verifier = adminVerifier && ttlMs < adminVerifier.ceilingMs ? adminVerifier : undefined
     const store = this.store
     const { observation, superseded } = await readWorktreeCatalog(
       repo,
@@ -76,6 +84,7 @@ export abstract class RuntimeWorkspaceRepoScanRefresh extends RuntimeWorkspaceCa
         kind: 'runtime',
         maxAgeMs: ttlMs,
         reusesFailure: true,
+        failureMaxAgeMs: Math.min(ttlMs, MAX_RUNTIME_SCAN_FAILURE_REUSE_MS),
         // Readers that joined an overtaken scan follow current truth, within the detected listing's bound.
         overtakenFlights: SUPERSEDED_SCAN_RESCANS + 1,
         ...(verifier ? { verifier } : {}),
@@ -92,9 +101,13 @@ export abstract class RuntimeWorkspaceRepoScanRefresh extends RuntimeWorkspaceCa
           if (scan.ok) {
             return { kind: 'rows', worktrees: scan.worktrees }
           }
+          // Publish Git's own error, as a desktop-started flight does; joined readers classify it.
           return scan.trueEmpty
             ? { kind: 'true-empty' }
-            : { kind: 'failed', error: new Error(`worktree list failed for ${repo.path}`) }
+            : {
+                kind: 'failed',
+                error: scan.error ?? new Error(`worktree list failed for ${repo.path}`)
+              }
         },
         ...(store
           ? worktreeCatalogHygienePlan(store as unknown as Store, repo, gitOptions, claimsHygiene)
@@ -102,7 +115,16 @@ export abstract class RuntimeWorkspaceRepoScanRefresh extends RuntimeWorkspaceCa
       }
     )
     if (!observation) {
-      return { ok: false, worktrees: this.listStoredWorktreesForResolution(repo) }
+      return { ok: false, worktrees: this.listStoredWorktreesForResolution(repo), storedRows: true }
+    }
+    if (observation.outcome.kind === 'failed') {
+      // Transient scan failures (e.g. git timeout) must not wipe known rows; keep current last-good or stored rows as non-authoritative.
+      const fallback = peekWorktreeCatalog(repo, runtimeKey)
+      if (fallback?.current) {
+        const lastGood = runtimeResultForObservation(fallback.observation)
+        return lastGood.ok ? { ok: false, worktrees: lastGood.worktrees } : lastGood
+      }
+      return { ok: false, worktrees: this.listStoredWorktreesForResolution(repo), storedRows: true }
     }
     const result = runtimeResultForObservation(observation)
     // Mutations kept overtaking scans: publish the rows as non-authoritative, never as current truth.

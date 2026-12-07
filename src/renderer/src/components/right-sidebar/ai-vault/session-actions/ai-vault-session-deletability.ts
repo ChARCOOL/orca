@@ -1,4 +1,5 @@
 import {
+  isAiVaultDatabaseRowAgent,
   isAiVaultDeletableAgent,
   isAiVaultSyntheticSessionPath as isSyntheticAiVaultSessionPath
 } from '../../../../../../shared/ai-vault/contracts/ai-vault-session-deletion'
@@ -49,20 +50,23 @@ export function aiVaultSessionDeleteBlockedReason(
       'Only sessions on this device can be deleted.'
     )
   }
-  if (
-    isSyntheticAiVaultSessionPath(session.filePath) ||
-    (session.agent === 'mistral-vibe' && isVibeUnifiedSessionPath(session.filePath))
-  ) {
-    return t(
-      'auto.components.right.sidebar.AiVaultSessionRow.deleteReasonSyntheticPath',
-      "This session can't be deleted from Orca."
-    )
-  }
   if (!isAiVaultDeletableAgent(session.agent)) {
     return t(
       'auto.components.right.sidebar.AiVaultSessionRow.deleteReasonUnsupportedAgent',
       "{{value0}} sessions can't be deleted from Orca.",
       { value0: agentLabel(session.agent) }
+    )
+  }
+  // OpenCode 2 rows may carry dbPath#sessionId or a hash in a directory; other synthetic paths are non-deletable.
+  if (
+    (isSyntheticAiVaultSessionPath(session.filePath) &&
+      !isAiVaultDatabaseRowAgent(session.agent)) ||
+    // Vibe's unified sessions keep subagent transcripts in sibling folders only Vibe deletes.
+    (session.agent === 'mistral-vibe' && isVibeUnifiedSessionPath(session.filePath))
+  ) {
+    return t(
+      'auto.components.right.sidebar.AiVaultSessionRow.deleteReasonSyntheticPath',
+      "This session can't be deleted from Orca."
     )
   }
   if (runtimeHosted && host.deleteSupported === false) {

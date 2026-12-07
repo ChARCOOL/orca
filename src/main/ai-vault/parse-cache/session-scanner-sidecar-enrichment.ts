@@ -11,7 +11,9 @@ import {
   readCursorChatMeta,
   wasCursorChatMetaRefused
 } from '../scanners/cursor/session-scanner-cursor-chat-meta'
+import { splitOpenCodeSqliteCandidate } from '../../../shared/agent-session/lifecycle/provider-handles/opencode-sqlite-session-path'
 import { isCursorAcpSessionStorePath } from '../../../shared/ai-vault/session-display/cursor-acp-session-path'
+import { isOrcaJournalSessionPath } from '../../../shared/ai-vault/session-display/orca-journal-session-path'
 import { devinSessionsIndexForSidecar } from '../scanners/devin/session-scanner-devin-db'
 import { vibeMetaFields } from '../scanners/mistral-vibe/session-scanner-vibe-meta'
 import { enrichDroidSessionFromSettings } from '../scanners/droid/session-scanner-droid-settings'
@@ -43,7 +45,8 @@ export function reuseUnchangedSidecarSession(
     previous.createdAt === next.createdAt &&
     previous.updatedAt === next.updatedAt &&
     previous.resumeCommand === next.resumeCommand &&
-    previous.model === next.model
+    previous.model === next.model &&
+    previous.totalTokens === next.totalTokens
   ) {
     return previous
   }
@@ -57,15 +60,20 @@ export function reuseUnchangedSidecarSession(
     createdAt: next.createdAt,
     updatedAt: next.updatedAt,
     resumeCommand: next.resumeCommand,
-    model: next.model
+    model: next.model,
+    totalTokens: next.totalTokens
   }
 }
 
 export function sidecarEnrichesWithoutReparse(candidate: SessionFileCandidate): boolean {
+  if (isOrcaJournalSessionPath(candidate.file.path)) {
+    return false
+  }
   return (
     (candidate.agent === 'cursor' && !isCursorAcpSessionStorePath(candidate.file.path)) ||
-    candidate.agent === 'devin' ||
-    // A unified session's sidecar names its transcript, so a change there needs a reparse.
+    (candidate.agent === 'devin' &&
+      splitOpenCodeSqliteCandidate(candidate.file.path, 'devin') === null) ||
+    candidate.agent === 'droid' ||
     (candidate.agent === 'mistral-vibe' && !isVibeUnifiedSessionPath(candidate.file.path))
   )
 }
@@ -76,7 +84,13 @@ export async function enrichSessionFromSidecar(
   platform: NodeJS.Platform,
   signal?: AbortSignal
 ): Promise<SidecarEnrichment> {
+  if (isOrcaJournalSessionPath(candidate.file.path)) {
+    return { session: foldSession, refused: false }
+  }
   if (candidate.agent === 'devin') {
+    if (splitOpenCodeSqliteCandidate(candidate.file.path, 'devin') !== null) {
+      return { session: foldSession, refused: false }
+    }
     return enrichDevinSessionFromDb(candidate.file.sidecar, foldSession, platform)
   }
   // Read on transcript reparse only, so droid discovery keeps its stat cache.

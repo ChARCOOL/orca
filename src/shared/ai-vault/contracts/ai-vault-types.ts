@@ -13,6 +13,7 @@ export const AI_VAULT_AGENTS = [
   'omp',
   'prime-agent',
   'cursor',
+  'gemini',
   'antigravity',
   'rovo',
   'copilot',
@@ -28,7 +29,8 @@ export const AI_VAULT_AGENTS = [
   'mistral-vibe',
   'muse',
   'jcode',
-  'kiro'
+  'kiro',
+  'dsh'
 ] as const satisfies readonly TuiAgent[]
 
 // RPC clamps scopePaths to this bound because paths only widen discovery; matching producer-side caps are optional.
@@ -76,6 +78,7 @@ export const AI_VAULT_AGENT_LABELS = {
   omp: 'OMP',
   'prime-agent': 'Prime Agent',
   cursor: 'Cursor',
+  gemini: 'Gemini',
   antigravity: 'Antigravity',
   rovo: 'Rovo Dev',
   copilot: 'GitHub Copilot',
@@ -91,7 +94,8 @@ export const AI_VAULT_AGENT_LABELS = {
   'mistral-vibe': 'Mistral Vibe',
   muse: 'Muse',
   jcode: 'Jcode',
-  kiro: 'Kiro'
+  kiro: 'Kiro',
+  dsh: 'DeepSeek Harness'
 } as const satisfies Record<AiVaultAgent, string>
 
 export type AiVaultSessionPreviewMessage = {
@@ -272,6 +276,8 @@ export type AiVaultListResult = {
   hiddenRowCount?: number
   issues: AiVaultScanIssue[]
   scannedAt: string
+  /** A WSL SQLite reader was still preparing during this scan; do not cache partial results. */
+  wslReaderPreparing?: true
   /** Set only by the desktop IPC boundary: this scan was superseded, so its empty body means "nothing to apply". */
   cancelled?: true
 }

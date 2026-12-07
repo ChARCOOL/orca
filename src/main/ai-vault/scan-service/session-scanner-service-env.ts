@@ -1,3 +1,5 @@
+import { isBunCompiledExecutable } from '../../../shared/runtime/bun-compiled-executable'
+
 /** Allowlist child environments to exclude secrets and Node flags that override heap caps or load code. */
 
 // Also used by the plain-node WSL transcript filesystem process.
@@ -88,6 +90,9 @@ export function buildAiVaultServiceEnv(
     platform
   )
   env.ELECTRON_RUN_AS_NODE = '1'
+  if (isBunCompiledExecutable()) {
+    env.BUN_BE_BUN = '1'
+  }
   return env
 }
 
@@ -97,7 +102,7 @@ export function buildRelayAiVaultServiceEnv(
   platform: NodeJS.Platform = process.platform
 ): NodeJS.ProcessEnv {
   return pickAllowedEnv(
-    [...RUNTIME_ENV_ALLOWLIST, 'XDG_DATA_HOME', 'OPENCODE_DB', 'KIRO_HOME'],
+    [...RUNTIME_ENV_ALLOWLIST, 'XDG_DATA_HOME', 'OPENCODE_DB', 'KIRO_HOME', 'DEVIN_HOME'],
     baseEnv,
     platform
   )

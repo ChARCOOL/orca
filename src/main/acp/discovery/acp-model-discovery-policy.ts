@@ -1,3 +1,4 @@
+import type { AntigravityChatAuthConfig } from '../../../shared/agent-accounts/antigravity/antigravity-chat-auth-config'
 import type { AgentSessionModelOption } from '../../../shared/agent-session/options/model-catalog/agent-session-model-option'
 import type { InitializeResponse } from '../generated/acp-protocol.generated'
 
@@ -29,7 +30,15 @@ export type AcpModelDiscovery =
 export type AcpSessionModelDiscovery = {
   kind: 'session'
   listingNamesConfiguredModel: boolean
-  sessionFolderArgs?(folder: string): string[]
+  /** Providers that copy account data into a listing own its temporary storage and cleanup. */
+  createSessionFolder?(dataDirectory: string): Promise<{ path: string; remove(): Promise<void> }>
+  /** The agent's listing arguments when its session storage must live in a disposable folder. */
+  argsInSessionFolder?(
+    folder: string,
+    args: string[],
+    env: Readonly<Record<string, string>>,
+    options?: { antigravityChatAuth?: AntigravityChatAuthConfig }
+  ): string[] | Promise<string[]>
   /** Provider extension for deleting a listing session when core ACP deletion is unavailable. */
   deleteSessionExtension?: string
   /** Models follow the account, not the project, so the session runs in a private folder. */

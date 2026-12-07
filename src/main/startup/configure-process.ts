@@ -334,6 +334,8 @@ export function enableMainProcessGpuFeatures(): void {
     return
   }
 
+  // #50940: Chromium 156 has no Ganesh/GL hardware mode on macOS, so disable-skia-graphite forces software compositing and disables WebGL.
+
   // Each terminal consumes WebGL context capacity; raise the default 16 limit while keeping leaks bounded.
   app.commandLine.appendSwitch('max-active-webgl-contexts', '128')
 
