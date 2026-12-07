@@ -42,11 +42,15 @@ function resolutionOf(
   )
 }
 
+/** System default is whatever Claude itself is signed in as, so name that login, not a saved one. */
+function systemDefaultLabel(claude: ClaudeRateLimitAccountsState, t: Translate): string {
+  const name = t('settings.bots.account.systemDefault', 'System default')
+  return claude.systemDefaultEmail ? `${name} (${claude.systemDefaultEmail})` : name
+}
+
 function hostSelectionLabel(claude: ClaudeRateLimitAccountsState, t: Translate): string {
   const active = claude.accounts.find((account) => account.id === claude.activeAccountId)
-  return active
-    ? getManagedAccountInlineLabel(active)
-    : t('settings.bots.account.systemDefault', 'System default')
+  return active ? getManagedAccountInlineLabel(active) : systemDefaultLabel(claude, t)
 }
 
 /** The root row's value: what the bot is set to, in a few words. */
@@ -169,7 +173,12 @@ export function BotClaudeAccountPicker({
             resolution.kind === 'system',
             {
               title: t('settings.bots.account.systemDefault', 'System default'),
-              detail: claude.systemDefaultEmail
+              detail:
+                claude.systemDefaultEmail ??
+                t(
+                  'settings.bots.account.systemDefaultDetail',
+                  'Claude’s own sign-in on this computer'
+                )
             },
             () => choose(BOT_ACCOUNT_SYSTEM)
           )}

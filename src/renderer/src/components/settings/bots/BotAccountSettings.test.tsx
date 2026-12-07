@@ -21,6 +21,8 @@ const CLAUDE: ClaudeRateLimitAccountsState = {
   systemDefaultEmail: 'me@system.example'
 }
 
+const ON_SYSTEM: ClaudeRateLimitAccountsState = { ...CLAUDE, activeAccountId: null }
+
 type PickerBot = Pick<Bot, 'name' | 'agentAccounts'>
 
 function botWith(claude?: string): PickerBot {
@@ -39,8 +41,8 @@ afterEach(() => {
   host.remove()
 })
 
-function render(bot: PickerBot, choose = vi.fn()) {
-  act(() => root.render(<BotClaudeAccountPicker bot={bot} claude={CLAUDE} choose={choose} />))
+function render(bot: PickerBot, choose = vi.fn(), claude = CLAUDE) {
+  act(() => root.render(<BotClaudeAccountPicker bot={bot} claude={claude} choose={choose} />))
   const radios = [...host.querySelectorAll<HTMLButtonElement>('[role="radio"]')]
   const checked = radios.filter((radio) => radio.getAttribute('aria-checked') === 'true')
   return { radios, checked: checked.map((radio) => radio.textContent), choose }
@@ -77,4 +79,12 @@ it('warns when the pinned account was removed and shows it on the host selection
     'The account Claude Personal picked is no longer saved'
   )
   expect(checked).toEqual(['Host’s selectionFollows Settings › Accounts, now me@work.example.'])
+})
+
+it("names System default by the login Claude itself holds, never a saved account's", () => {
+  const { radios } = render(botWith(), vi.fn(), ON_SYSTEM)
+  expect(radios[0]!.textContent).toBe(
+    'Host’s selectionFollows Settings › Accounts, now System default (me@system.example).'
+  )
+  expect(radios[1]!.textContent).toBe('System defaultme@system.example')
 })

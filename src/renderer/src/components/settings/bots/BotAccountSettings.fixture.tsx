@@ -20,7 +20,7 @@ const claude: ClaudeRateLimitAccountsState = {
     account('personal-id', 'alex@personal.example')
   ],
   activeAccountId: 'work-id',
-  systemDefaultEmail: 'alex@personal.example'
+  systemDefaultEmail: 'alex@company.example'
 }
 
 export const pinned = defineFixture({

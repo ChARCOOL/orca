@@ -2074,7 +2074,8 @@
         "removed": "Removed account",
         "removedWarning": "The account {{name}} picked is no longer saved, so its sessions use the host’s selection. Pick another account or the host’s selection.",
         "description": "The Claude account {{name}}’s chats, automations, Look around and memory upkeep run on. Workers it starts follow the host’s selection.",
-        "hostSelectionDetail": "Follows Settings › Accounts, now {{account}}."
+        "hostSelectionDetail": "Follows Settings › Accounts, now {{account}}.",
+        "systemDefaultDetail": "Claude’s own sign-in on this computer"
       }
     },
     "windowMaterial": {
