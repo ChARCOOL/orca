@@ -1,6 +1,7 @@
-import { existsSync, mkdirSync, readFileSync } from 'node:fs'
+import { randomUUID } from 'node:crypto'
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
-import { writeFileAtomically } from '../../../filesystem/atomic-file-publication'
+import { renameWithWindowsRetry } from '../../../filesystem/windows-rename-retry'
 import { prepareClaudeProfileForLaunch } from '../../../claude-accounts/profiles/routing/claude-profile-launch-preparation'
 import type { LaunchAccountPin } from '../../../../shared/agent-accounts/launch-account-pin'
 import type { ClaudeAccountRecipe } from '../../../../shared/agent-session/lifecycle/accounts/agent-session-acquired-account'
@@ -70,7 +71,7 @@ export async function preparePinnedClaudeAccount(
     await prepareClaudeProfileForLaunch(profile, (value) => router.setUp(value))
     const home = profile.home
     applyClaudeEnvPatch(env, {
-      [CLAUDE_PROFILE_POINTER_ENV]: pinnedClaudePointer(router.pointerPath, accountId, home),
+      [CLAUDE_PROFILE_POINTER_ENV]: await pinnedClaudePointer(router.pointerPath, accountId, home),
       CLAUDE_CONFIG_DIR: home,
       [CLAUDE_INJECTED_CONFIG_DIR_ENV]: home
     })
@@ -86,7 +87,7 @@ export async function preparePinnedClaudeAccount(
     env.CLAUDE_CONFIG_DIR = userConfigDir
   }
   applyClaudeEnvPatch(env, {
-    [CLAUDE_PROFILE_POINTER_ENV]: pinnedClaudePointer(router.pointerPath, null, '')
+    [CLAUDE_PROFILE_POINTER_ENV]: await pinnedClaudePointer(router.pointerPath, null, '')
   })
   const home = router.systemDefaultHome()
   return { route: 'system', home, configDir: env.CLAUDE_CONFIG_DIR ?? null }
@@ -121,15 +122,22 @@ export async function withClaudeLaunchAccountPin(
 
 /** A pointer like the host's, for launches pinned to one account (null: System default), so a
  *  `claude` the pinned agent runs reads the same account rather than the host's selection. */
-export function pinnedClaudePointer(
+export async function pinnedClaudePointer(
   hostPointerPath: string,
   accountId: string | null,
   home: string
-): string {
+): Promise<string> {
   const path = join(dirname(hostPointerPath), 'pinned', accountId ?? 'system')
-  if (!existsSync(path) || readFileSync(path, 'utf8') !== home) {
-    mkdirSync(dirname(path), { recursive: true, mode: 0o700 })
-    writeFileAtomically(path, home, { mode: 0o600 })
+  if ((await readFile(path, 'utf8').catch(() => null)) === home) {
+    return path
+  }
+  await mkdir(dirname(path), { recursive: true, mode: 0o700 })
+  const temporary = `${path}.${process.pid}.${randomUUID()}.tmp`
+  try {
+    await writeFile(temporary, home, { mode: 0o600 })
+    await renameWithWindowsRetry(temporary, path)
+  } finally {
+    await rm(temporary, { force: true })
   }
   return path
 }

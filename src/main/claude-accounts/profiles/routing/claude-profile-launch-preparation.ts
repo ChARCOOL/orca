@@ -1,8 +1,7 @@
-import { existsSync } from 'node:fs'
+import { access, lstat } from 'node:fs/promises'
 import { claudeProfileMarkerPath, type ClaudeProfileDescriptor } from '../claude-profile-paths'
 import type { ClaudeProfileSetupReport } from '../setup/claude-profile-setup'
 import { claudeProfileSetupFailed } from './claude-profile-launch-errors'
-import { isDirectory } from '../claude-profile-homes'
 
 /** First construction requires setup; a prepared profile keeps its existing bounded refresh behavior. */
 export async function prepareClaudeProfileForLaunch(
@@ -10,7 +9,15 @@ export async function prepareClaudeProfileForLaunch(
   setUp: (profile: ClaudeProfileDescriptor) => Promise<ClaudeProfileSetupReport>,
   waitMs = 5_000
 ): Promise<void> {
-  if (!isDirectory(profile.home) || !existsSync(claudeProfileMarkerPath(profile))) {
+  const homeIsFolder = await lstat(profile.home).then(
+    (stats) => stats.isDirectory(),
+    () => false
+  )
+  const marked = await access(claudeProfileMarkerPath(profile)).then(
+    () => true,
+    () => false
+  )
+  if (!homeIsFolder || !marked) {
     const report = await setUp(profile).catch(() => null)
     if (report?.outcome !== 'prepared') {
       throw claudeProfileSetupFailed()
