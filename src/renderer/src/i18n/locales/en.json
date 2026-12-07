@@ -2066,7 +2066,16 @@
       "soulEmpty": "No instructions yet. Double-click or select Edit to write.",
       "teamDisabled": "Bots are turned off by your team.",
       "askRemoveAccess": "Ask before removing access",
-      "askRemoveAccessDescription": "Confirm before someone you shared a bot with loses access."
+      "askRemoveAccessDescription": "Confirm before someone you shared a bot with loses access.",
+      "account": {
+        "title": "Claude account",
+        "systemDefault": "System default",
+        "hostSelection": "Host’s selection",
+        "removed": "Removed account",
+        "removedWarning": "The account {{name}} picked is no longer saved, so its sessions use the host’s selection. Pick another account or the host’s selection.",
+        "description": "The Claude account {{name}}’s chats, automations, Look around and memory upkeep run on. Workers it starts follow the host’s selection.",
+        "hostSelectionDetail": "Follows Settings › Accounts, now {{account}}."
+      }
     },
     "windowMaterial": {
       "description": "What shows behind translucent terminals. Requires restart.",
