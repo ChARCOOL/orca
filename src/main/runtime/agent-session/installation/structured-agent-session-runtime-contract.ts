@@ -1,3 +1,4 @@
+import type { LaunchAccountPin } from '../../../../shared/agent-accounts/launch-account-pin'
 import type { TeammateHomeBots } from '../records/agent-session-record-home-names'
 import type { ReadOnlySessionMode } from '../../../bots/bot-look-around-policy'
 import type { SessionMcpTools } from '../../../mcp-servers/session-mcp-tools'
@@ -90,6 +91,8 @@ export type StructuredAgentSessionRuntimeDeps = StructuredAgentSessionTransportO
   ) => Promise<string | null>
   /** See `StructuredAgentLaunchSources.readOnlySession`. */
   readOnlySession?: (sessionId: string) => ReadOnlySessionMode | null
+  /** See `StructuredAgentLaunchSources.resolveLaunchAccount`. */
+  resolveSessionLaunchAccount?: (record: AgentSessionRecord) => LaunchAccountPin | null
   /** See `StructuredAgentLaunchSources.prepareLaunch`. */
   prepareSessionLaunch?: (record: AgentSessionRecord, launchDirectory: string) => Promise<void>
   /** See `StructuredAgentLaunchSources.resolveToolServers`. */

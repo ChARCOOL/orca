@@ -25,6 +25,7 @@ import {
   STRUCTURED_CHILD_ENV_TO_DELETE
 } from '../environment/structured-session-child-env'
 import { type LinkedSkills, NO_LINKED_SKILLS } from '../../../native-chat/native-chat-skill-roots'
+import type { LaunchAccountPin } from '../../../../shared/agent-accounts/launch-account-pin'
 
 /** Where a launch's shared inputs come from. */
 export type StructuredAgentLaunchSources = {
@@ -54,6 +55,9 @@ export type StructuredAgentLaunchSources = {
   refreshAfterMissingProgram?: (askedAt: number) => Promise<void>
   /** How a session may only read (a bot's look-around or tidy-up); absent or null: it isn't. */
   readOnlySession?: (sessionId: string) => ReadOnlySessionMode | null
+  /** The provider account this session's launches are pinned to (a bot's own choice); null or
+   *  absent follows the host's selection. */
+  resolveLaunchAccount?: (record: AgentSessionRecord) => LaunchAccountPin | null
   /** Work every launch of this session waits for, read-only ones too; a rejection stops the launch. */
   prepareLaunch?: (record: AgentSessionRecord, launchDirectory: string) => Promise<void>
   /** The MCP servers Orca adds to the session: a bot's own, and the host's list; absent adds none. */
@@ -102,6 +106,8 @@ export type StructuredAgentLaunchBasis = {
   permissionMode?: AgentChatPermissionChoice
   /** The session may only read: the agent's part adds its own enforcement of this mode. */
   readOnly: ReadOnlySessionMode | null
+  /** The account this launch is pinned to; null or absent follows the host's selection. */
+  launchAccount?(): LaunchAccountPin | null
   /** The run needs no tools (`toolFreeSession`): it gets no skills either, and a part that can't
    *  turn tools off refuses every request and stops the run at its first tool call. */
   toolFree: boolean
@@ -242,7 +248,8 @@ async function composedPart<L>(
     // Ask, whatever the chat chose: the agent's part answers its asks from the read-only allow-list.
     ...(readOnly ? { permissionMode: 'ask' as const } : permissionMode ? { permissionMode } : {}),
     readOnly,
-    toolFree
+    toolFree,
+    launchAccount: () => sources.resolveLaunchAccount?.(record) ?? null
   }
   // A launch that resolves no tools leaves no earlier launch's pin behind.
   pin(null)
@@ -323,6 +330,9 @@ export function structuredAgentLaunchSources(
       ? { resolveInstructions: deps.resolveSessionInstructions }
       : {}),
     ...(deps.readOnlySession ? { readOnlySession: deps.readOnlySession } : {}),
+    ...(deps.resolveSessionLaunchAccount
+      ? { resolveLaunchAccount: deps.resolveSessionLaunchAccount }
+      : {}),
     ...(deps.resolveSessionToolServers
       ? { resolveToolServers: deps.resolveSessionToolServers }
       : {}),

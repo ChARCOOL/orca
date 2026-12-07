@@ -1,3 +1,4 @@
+import { BotAgentAccountsUpdateSchema } from '../bots/bot-agent-accounts'
 import { TIDY_UP_EVERY_CHOICES } from '../bots/bot-tidy-up'
 import * as z from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
@@ -186,7 +187,9 @@ export const BotUpdate = lazyZodSchema(() =>
          *  Applied inside the host's update queue, so a claim is a compare-and-set. */
         offerAnswer: BotOfferAnswerUpdateSchema.optional(),
         itemsStale: BotItemsStaleSchema.optional(),
-        slackMirror: z.boolean().optional()
+        slackMirror: z.boolean().optional(),
+        /** Only the providers named change; null puts one back on the host's selection. */
+        agentAccounts: BotAgentAccountsUpdateSchema.optional()
       })
       // Strict so a phone's unknown key fails the phone gate instead of being dropped.
       .strict()

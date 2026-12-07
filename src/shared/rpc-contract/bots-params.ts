@@ -1,3 +1,4 @@
+import { mergeBotAgentAccounts } from '../bots/bot-agent-accounts'
 import { botTidyUp, patchTidyUp } from '../bots/bot-tidy-up'
 import * as z from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
@@ -203,6 +204,7 @@ export function applyBotUpdates(bot: Bot, updates: BotHostUpdates): Bot {
     addMembers,
     lookAround,
     tidyUp,
+    agentAccounts,
     offerAnswer,
     cancelledWait,
     lookAtRevision,
@@ -236,6 +238,14 @@ export function applyBotUpdates(bot: Bot, updates: BotHostUpdates): Bot {
   }
   if (tidyUp) {
     next.tidyUp = patchTidyUp(botTidyUp(bot), tidyUp, Date.now())
+  }
+  if (agentAccounts) {
+    const accounts = mergeBotAgentAccounts(bot.agentAccounts, agentAccounts)
+    if (accounts) {
+      next.agentAccounts = accounts
+    } else {
+      delete next.agentAccounts
+    }
   }
   next.members = applyBotMemberUpdates(next.members, { removeMember, removeMembers, addMembers })
   // `slack` and `linear` mirror the first of their lists, for readers that know one workspace.

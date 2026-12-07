@@ -18,6 +18,8 @@ import {
 import type { BotWorkspacePlace } from '../../shared/bots/bot-spawned-agent-mute'
 import { listeningClients } from './orchestration/federation/client-asks/client-ask-listeners'
 import { OrcaRuntimeWithBots } from './orca-runtime-bots'
+import { botOfLaunchRecord, botSessionLaunchAccount } from '../bots/bot-launch-account'
+import type { AgentSessionRecord } from '../../shared/agent-session/lifecycle/agent-session-record'
 
 /** The bot side of the structured chat host and phone attention, layered on the bots it reads. */
 export abstract class OrcaRuntimeWithBotSessionHost extends OrcaRuntimeWithBots {
@@ -68,6 +70,13 @@ export abstract class OrcaRuntimeWithBotSessionHost extends OrcaRuntimeWithBots 
         clientName: (installationId) => listeningClients(this, installationId)[0]?.name ?? null,
         scrubToolSecrets: (bot) => this.scrubBotToolSecrets(bot)
       }),
+      // A bot's chats, automations, Look around and memory upkeep run on the account it is pinned to.
+      resolveSessionLaunchAccount: (record: AgentSessionRecord) =>
+        botSessionLaunchAccount(
+          botOfLaunchRecord(this.wiredBotLookup, this.lookAround, record),
+          record.provider,
+          () => (store().getSettings().claudeManagedAccounts ?? []).map((account) => account.id)
+        ),
       assertQueuedMessageAllowed: (sessionId: string, messageId: string) =>
         this.assertStructuredQueuedMessageAllowed(sessionId, messageId),
       onMessageAdmitted: (message: AdmittedMessage) => this.onChatMessageAdmitted(message),
