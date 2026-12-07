@@ -247,8 +247,7 @@ export const BOT_COMMAND_SPECS: CommandSpec[] = [
     allowedFlags: [...GLOBAL_FLAGS, 'bot', 'account', 'agent'],
     notes: [
       "--account takes an id, email or label from `orca account list`, `system` for Claude's own sign-in, or `inherit` (or `clear`) to follow the host's selection again.",
-      "Applies to the bot's chats, Look around and memory upkeep from their next launch. Workers it starts keep the host's selection. Only Claude supports a per-bot account for now.",
-      "Run it from your own terminal: a bot or agent can't change which account a bot runs on."
+      "Applies to the bot's chats, Look around and memory upkeep from their next launch. Workers it starts keep the host's selection. Only Claude supports a per-bot account for now."
     ],
     examples: [
       'orca bot account set --bot "Claude Personal" --account me@personal.example',
