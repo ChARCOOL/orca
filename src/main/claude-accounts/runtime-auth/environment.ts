@@ -1,5 +1,6 @@
 import type { ClaudeManagedAccount } from '../../../shared/agent-accounts/managed-account-types'
 import {
+  CLAUDE_ACCOUNT_AUTH_OVERRIDE_ENV_VARS,
   CLAUDE_INJECTED_CONFIG_DIR_ENV,
   CLAUDE_PROFILE_POINTER_ENV,
   CLAUDE_USER_CONFIG_DIR_ENV
@@ -51,6 +52,13 @@ export function applyClaudeEnvPatch(
     }
   }
 
+  if (
+    patch.CLAUDE_CONFIG_DIR &&
+    patch[CLAUDE_INJECTED_CONFIG_DIR_ENV] === patch.CLAUDE_CONFIG_DIR
+  ) {
+    dropAccountAuthOverrides(baseEnv, options?.platform ?? process.platform)
+  }
+
   for (const key of [
     CLAUDE_PROFILE_POINTER_ENV,
     CLAUDE_INJECTED_CONFIG_DIR_ENV,
@@ -89,4 +97,26 @@ function isAuthLikeCustomHeaders(value: string | undefined): boolean {
     return false
   }
   return /authorization|x-api-key|api-key|bearer/i.test(value)
+}
+
+const reportedAuthOverrides = new Set<string>()
+
+/** A saved account's home only names who to bill if no credential in the env outranks its login. */
+function dropAccountAuthOverrides(
+  env: Record<string, string | undefined>,
+  platform: NodeJS.Platform
+): void {
+  for (const key of Object.keys(env)) {
+    const name = platform === 'win32' ? key.toUpperCase() : key
+    if (!CLAUDE_ACCOUNT_AUTH_OVERRIDE_ENV_VARS.some((override) => override === name)) {
+      continue
+    }
+    delete env[key]
+    if (!reportedAuthOverrides.has(name)) {
+      reportedAuthOverrides.add(name)
+      console.warn(
+        `[claude-account] Dropped ${name} from a launch on a saved Claude account so it bills that account.`
+      )
+    }
+  }
 }
