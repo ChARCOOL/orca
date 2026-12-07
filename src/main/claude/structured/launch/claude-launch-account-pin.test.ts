@@ -2,7 +2,11 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it } from 'vitest'
-import { preparePinnedClaudeAccount, type PinnedClaudeAccountRouter } from './claude-launch-account'
+import {
+  pinnedClaudeAccountHome,
+  preparePinnedClaudeAccount,
+  type PinnedClaudeAccountRouter
+} from './claude-launch-account'
 import {
   claudeProfileMarkerPath,
   describeClaudeProfile
@@ -14,7 +18,7 @@ beforeEach(() => {
 })
 afterEach(() => rmSync(dataRoot, { recursive: true, force: true }))
 
-function router(): PinnedClaudeAccountRouter {
+function router(): PinnedClaudeAccountRouter & Parameters<typeof pinnedClaudeAccountHome>[0] {
   return {
     envReady: Promise.resolve(),
     pointerPath: join(dataRoot, 'claude-profiles', 'selected-host'),
@@ -26,6 +30,9 @@ function router(): PinnedClaudeAccountRouter {
       writeFileSync(claudeProfileMarkerPath(profile), '{}')
       return { outcome: 'prepared', surfaces: {}, warnings: [] }
     },
+    accountHome: (accountId) =>
+      describeClaudeProfile(dataRoot, accountId, { executionHostId: 'local', runtime: 'host' })
+        .home,
     userConfigDir: () => undefined,
     systemDefaultHome: () => '/home/me/.claude'
   }
@@ -57,4 +64,13 @@ it("drops the host selection's injected home when a bot pins System default", as
   expect(env.ORCA_CLAUDE_PROFILE_POINTER).toBe(
     join(dataRoot, 'claude-profiles', 'pinned', 'system')
   )
+})
+
+// The outgrown-child check compares the home a start would use now with the home the child ran
+// under; if they differ for a pinned bot, every send retires the agent before it can answer.
+it('names the same home the pinned launch runs under', async () => {
+  for (const pin of [{ accountId: 'personal-id' }, { accountId: null }]) {
+    const recipe = await preparePinnedClaudeAccount(router(), {}, pin)
+    expect(pinnedClaudeAccountHome(router(), pin)).toBe(recipe.home)
+  }
 })

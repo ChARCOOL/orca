@@ -101,12 +101,7 @@ export async function withClaudeLaunchAccountPin(
   recordHome: string,
   pin?: LaunchAccountPin | null
 ): Promise<Record<string, string>> {
-  const pinnedHome =
-    router && pin
-      ? pin.accountId && !router.coveredBySystemDefault(pin.accountId)
-        ? router.accountHome(pin.accountId)
-        : router.systemDefaultHome()
-      : null
+  const pinnedHome = router && pin ? pinnedClaudeAccountHome(router, pin) : null
   const home =
     pinnedHome ??
     (router
@@ -118,6 +113,17 @@ export async function withClaudeLaunchAccountPin(
         })
       : recordHome)
   return { ...env, ...claudeConfigDirEnvPatch(home, { env }) }
+}
+
+/** The home a pinned launch runs under, named without preparing it: the home it records. An account
+ *  still on the System default login runs there, as the host's selection would. */
+export function pinnedClaudeAccountHome(
+  router: Pick<ClaudeProfileRouter, 'coveredBySystemDefault' | 'accountHome' | 'systemDefaultHome'>,
+  pin: LaunchAccountPin
+): string {
+  return pin.accountId && !router.coveredBySystemDefault(pin.accountId)
+    ? router.accountHome(pin.accountId)
+    : router.systemDefaultHome()
 }
 
 /** A pointer like the host's, for launches pinned to one account (null: System default), so a

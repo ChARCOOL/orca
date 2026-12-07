@@ -20,6 +20,7 @@ import { listeningClients } from './orchestration/federation/client-asks/client-
 import { OrcaRuntimeWithBots } from './orca-runtime-bots'
 import { botOfLaunchRecord, botSessionLaunchAccount } from '../bots/bot-launch-account'
 import type { AgentSessionRecord } from '../../shared/agent-session/lifecycle/agent-session-record'
+import type { LaunchAccountPin } from '../../shared/agent-accounts/launch-account-pin'
 
 /** The bot side of the structured chat host and phone attention, layered on the bots it reads. */
 export abstract class OrcaRuntimeWithBotSessionHost extends OrcaRuntimeWithBots {
@@ -41,6 +42,15 @@ export abstract class OrcaRuntimeWithBotSessionHost extends OrcaRuntimeWithBots 
       : (bot.skillProjects ?? [])
     // Unlinking every project hides its skills at once, before the folder's links are removed.
     return effective.length > 0 ? botLinkedSkillsFolder(bot.id) : null
+  }
+
+  /** The account a bot session launches on, by its bot's choice; null follows the host's selection. */
+  botSessionLaunchAccountPin(record: AgentSessionRecord): LaunchAccountPin | null {
+    return botSessionLaunchAccount(
+      botOfLaunchRecord(this.wiredBotLookup, this.lookAround, record),
+      record.provider,
+      () => (this.store?.getSettings().claudeManagedAccounts ?? []).map((account) => account.id)
+    )
   }
 
   /** The bots on this host's store, read per call. */
@@ -72,11 +82,7 @@ export abstract class OrcaRuntimeWithBotSessionHost extends OrcaRuntimeWithBots 
       }),
       // A bot's chats, automations, Look around and memory upkeep run on the account it is pinned to.
       resolveSessionLaunchAccount: (record: AgentSessionRecord) =>
-        botSessionLaunchAccount(
-          botOfLaunchRecord(this.wiredBotLookup, this.lookAround, record),
-          record.provider,
-          () => (store().getSettings().claudeManagedAccounts ?? []).map((account) => account.id)
-        ),
+        this.botSessionLaunchAccountPin(record),
       assertQueuedMessageAllowed: (sessionId: string, messageId: string) =>
         this.assertStructuredQueuedMessageAllowed(sessionId, messageId),
       onMessageAdmitted: (message: AdmittedMessage) => this.onChatMessageAdmitted(message),

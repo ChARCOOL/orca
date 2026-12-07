@@ -5,7 +5,13 @@ import { resolveHostStructuredAgentLaunchEnvironment } from '../../agent-session
 import { structuredAgentConfiguredArgs } from '../../../native-chat/agent-launch/structured-agent-configured-args'
 import { agentWorkspaceTrustDecisionForWorkspace } from '../../../agent-launch/trust/agent-workspace-trust-spawn'
 import { OrcaRuntimeWithStructuredSessionCliWriterHost } from './structured-session-cli-writer-host'
-import type { AgentSessionAccountHome } from '../../../../shared/agent-session/lifecycle/accounts/agent-session-account-home'
+import {
+  agentSessionAccountHome,
+  type AgentSessionAccountHome
+} from '../../../../shared/agent-session/lifecycle/accounts/agent-session-account-home'
+import { getClaudeProfileRouter } from '../../../claude-accounts/profiles/routing/claude-profile-installed-router'
+import { CLAUDE_STRUCTURED_AGENT } from '../../../claude/structured/claude-structured-agent-definition'
+import { pinnedClaudeAccountHome } from '../../../claude/structured/launch/claude-launch-account'
 import type { AgentSessionRecord } from '../../../../shared/agent-session/lifecycle/agent-session-record'
 import { normalizeCodexRuntimeSelection } from '../../../codex-accounts/account-management/runtime-selection'
 import { agentSessionRefusalError } from '../../../../shared/agent-session/failures/agent-session-wire-refusals'
@@ -66,6 +72,10 @@ export abstract class OrcaRuntimeWithStructuredSessionAccountHome extends OrcaRu
     record: AgentSessionRecord,
     purpose: 'read' | 'identity' = 'read'
   ): Promise<AgentSessionAccountHome | null> {
+    const pinned = this.pinnedClaudeLaunchAccountHome(record)
+    if (pinned) {
+      return pinned
+    }
     const { provider, location } = record
     const metadata = structuredAgentRuntimeMetadata(provider)
     // A chat with no conversation yet starts wherever the selection now points (its catalog read).
@@ -81,6 +91,18 @@ export abstract class OrcaRuntimeWithStructuredSessionAccountHome extends OrcaRu
     )
     const launchEnv = this.structuredAgentLaunchEnv(provider, this.requireStore().getSettings())
     return (await read?.({ launchEnv, location })) ?? null
+  }
+
+  /** A bot pinned to its own Claude account launches there, not on the host's selection; reads of
+   *  the home a start would use must agree, or every send retires the child as outgrown. */
+  private pinnedClaudeLaunchAccountHome(
+    record: AgentSessionRecord
+  ): AgentSessionAccountHome | null {
+    const pin = record.provider === 'claude' ? this.botSessionLaunchAccountPin(record) : null
+    const router = pin ? getClaudeProfileRouter() : undefined
+    return pin && router
+      ? agentSessionAccountHome(CLAUDE_STRUCTURED_AGENT, pinnedClaudeAccountHome(router, pin))
+      : null
   }
 
   /** This desktop selects the real System Default for Codex now: no managed account, and the
