@@ -230,6 +230,32 @@ export const BOT_COMMAND_SPECS: CommandSpec[] = [
     ]
   },
   {
+    path: ['bot', 'account'],
+    summary: "Show the Claude account each bot's agent runs on",
+    usage: 'orca bot account [--bot <name>] [--agent claude] [--json]',
+    allowedFlags: [...GLOBAL_FLAGS, 'bot', 'agent'],
+    notes: [
+      "A bot without its own account follows the host's selection (`orca account select`). A bot whose account was removed says so and runs on the host's selection until you change it."
+    ],
+    examples: ['orca bot account', 'orca bot account --bot "Claude Personal"']
+  },
+  {
+    path: ['bot', 'account', 'set'],
+    summary: "Pin the Claude account one bot's launches run on, over the host's selection",
+    usage:
+      'orca bot account set --bot <name> --account <id|email|label|system|inherit> [--agent claude] [--json]',
+    allowedFlags: [...GLOBAL_FLAGS, 'bot', 'account', 'agent'],
+    notes: [
+      "--account takes an id, email or label from `orca account list`, `system` for Claude's own sign-in, or `inherit` (or `clear`) to follow the host's selection again.",
+      "Applies to the bot's chats, Look around and memory upkeep from their next launch. Workers it starts keep the host's selection. Only Claude supports a per-bot account for now.",
+      "Run it from your own terminal: a bot or agent can't change which account a bot runs on."
+    ],
+    examples: [
+      'orca bot account set --bot "Claude Personal" --account me@personal.example',
+      'orca bot account set --bot "Claude Personal" --account inherit'
+    ]
+  },
+  {
     path: ['bot', 'work', 'list'],
     hidden: true,
     summary: 'List the work a bot started: each worker, its state, PR link, age and source',

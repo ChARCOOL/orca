@@ -505,6 +505,17 @@ orca account rm --agent codex --account old@example.com         # forget a saved
 
 A selection applies to every agent of that provider launched on the host after it — the same switch as the status-bar account menu — not to a single workspace. An email shared by several accounts (one sign-in in two organizations) is refused; pass the id instead. Antigravity has no `system` default, and `account rm` never removes system credentials.
 
+One bot can run on its own Claude account while every other launch keeps the host's selection:
+
+```bash
+orca bot account                                                        # each bot's Claude account
+orca bot account set --bot "Claude Personal" --account me@personal.example
+orca bot account set --bot "Claude Personal" --account system           # Claude's own sign-in
+orca bot account set --bot "Claude Personal" --account inherit          # back to the host's selection
+```
+
+A bot's own account wins over the host's selection for its chats, Look around and memory upkeep, from their next launch. Workers the bot starts keep the host's selection. If the bot's account is removed, its launches fall back to the host's selection and `orca bot account` shows a warning until you pick another account or `inherit`. Run `set` from your own terminal: a bot or agent can't change it. Only Claude supports a per-bot account for now.
+
 ## Artifacts
 
 Publish HTML or Markdown through the signed-in Orca account. Viewing a public link does not require sign-in; create/list/update/delete do. Publishing follows **Settings → Artifacts → Allow publishing public artifact links** on the device: on by default for new profiles, while profiles created before this default keep their previous setting. Only a human can change it; there is no CLI flag that grants the gate. `list`, `unshare`, and `delete` stay available so you can audit or revoke links after turning publishing off.
